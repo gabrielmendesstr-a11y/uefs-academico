@@ -1,0 +1,9 @@
+UEFS Acadêmico v3.0 — PWA
+
+Hospedagem: publique os cinco arquivos index.html, manifest.webmanifest, sw.js e os dois PNGs juntos na mesma pasta de um servidor HTTPS (por exemplo GitHub Pages). Abra o endereço publicado. Android/Chrome: menu > Instalar aplicativo ou Adicionar à tela inicial. iPhone/Safari: Compartilhar > Adicionar à Tela de Início. Windows/Chrome ou Edge: opção de instalação na barra de endereço ou menu.
+
+Antes de migrar, exporte o backup JSON da versão 2.8 e restaure na nova aplicação. Os dados são locais a cada navegador e origem; não há sincronização nem contas. Após a primeira abertura online e ativação do service worker, o aplicativo pode funcionar offline. Links externos exigem internet. Não apague os dados do navegador sem backup.
+
+Teste local: na pasta, execute python -m http.server 8000 e abra http://localhost:8000. Abrir index.html diretamente mantém o modo HTML, sem instalação PWA.
+
+Atualizações: mantenha o mesmo endereço e altere o identificador CACHE em sw.js a cada publicação.
