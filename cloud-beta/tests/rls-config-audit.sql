@@ -45,22 +45,6 @@ begin
 
   if not exists (
     select 1 from pg_policies
-    where schemaname = 'public'
-      and tablename in ('profiles', 'academic_data')
-      and policyname = 'permanent_users_only'
-      and permissive = 'RESTRICTIVE'
-      and cmd = 'ALL'
-      and roles @> array['authenticated']
-      and qual like '%auth.jwt%'
-      and with_check like '%auth.jwt%'
-  ) group by 1
-  then
-    -- Check each table independently below for a clearer failure.
-    null;
-  end if;
-
-  if not exists (
-    select 1 from pg_policies
     where schemaname = 'public' and tablename = 'profiles'
       and policyname = 'permanent_users_only'
       and permissive = 'RESTRICTIVE'
