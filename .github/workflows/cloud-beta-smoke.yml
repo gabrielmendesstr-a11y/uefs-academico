@@ -1,0 +1,25 @@
+name: Cloud beta smoke tests
+on:
+  push:
+    paths:
+      - 'cloud-beta/**'
+      - '.github/workflows/cloud-beta-smoke.yml'
+  pull_request:
+    paths:
+      - 'cloud-beta/**'
+      - '.github/workflows/cloud-beta-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pwa-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Cloud PWA smoke tests
+        run: node --test cloud-beta/tests/pwa-smoke.test.mjs
