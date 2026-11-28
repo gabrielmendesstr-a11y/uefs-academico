@@ -20,10 +20,15 @@ test('backup restore validates optional structured data when present',()=>{
   assert.match(html,/x\.attendance!==undefined/);
 });
 test('backup restore rejects oversized files before reading and preserves current state on invalid input',()=>{
-  assert.match(html,/file\.size>20\*1024\*1024/);
+  assert.match(html,/file\.size>2\*1024\*1024/);
   assert.match(html,/Os dados atuais foram mantidos/);
   assert.match(html,/finally\{el\.value=''\}/);
 });
 test('backup restore retains the explicit confirmation before replacing data',()=>{
   assert.match(html,/if\(!confirm\('Importar backup e substituir os dados acadêmicos atuais\?/);
+});
+
+test('backup checks serialized size after catalog migration before rendering',()=>{
+  assert.ok(html.includes('seedOffers();S.officialSeedV2=true;if(new TextEncoder().encode(JSON.stringify(S)).length>1800000)'));
+  assert.ok(html.includes('S=previous;render();throw e'));
 });
