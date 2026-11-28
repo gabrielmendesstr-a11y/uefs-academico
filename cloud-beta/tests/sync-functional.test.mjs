@@ -18,3 +18,19 @@ test('successful sync advances revision and clears draft',async()=>{const {ctx,s
 test('stale revision preserves local draft and blocks overwrite',async()=>{const {ctx,storage}=setup({data:[],error:null});await ctx.flush();assert.equal(ctx.conflict,true);assert.equal(ctx.revision,1);assert.equal(storage.size,1);assert.ok(ctx.pending)});
 test('network error retains pending data',async()=>{const {ctx,storage}=setup({data:null,error:{message:'offline'}});await ctx.flush();assert.equal(ctx.busy,false);assert.equal(ctx.conflict,false);assert.ok(ctx.pending);assert.equal(storage.size,1)});
 test('duplicate insert detects conflict',async()=>{const {ctx,storage}=setup({data:null,error:{code:'23505'}});ctx.revision=0;ctx.draftRevision=0;ctx.persistDraft();await ctx.flush();assert.equal(ctx.conflict,true);assert.equal(storage.size,1)});
+
+test('edits during an in-flight save are sent with the new revision',async()=>{
+ const {ctx,storage}=setup({data:[],error:null});
+ let release;const first=new Promise(resolve=>{release=resolve});const writes=[];
+ ctx.c={from:()=>({update(payload){const entry={payload,filters:{}};writes.push(entry);return {eq(k,v){entry.filters[k]=v;return this},select(){return writes.length===1?first:Promise.resolve({data:[{revision:3}],error:null})}}}})};
+ const running=ctx.flush();
+ ctx.pending=JSON.stringify({records:{A:{note:9}}});ctx.persistDraft();
+ release({data:[{revision:2}],error:null});
+ await running;await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(writes.length,2);assert.equal(writes[1].filters.revision,2);assert.equal(writes[1].payload.data.records.A.note,9);assert.equal(ctx.revision,3);assert.equal(ctx.pending,null);assert.equal(storage.size,0);
+});
+test('conflict prevents further writes until explicitly resolved',async()=>{
+ const {ctx}=setup({data:[],error:null});await ctx.flush();
+ ctx.c={from(){throw Error('unexpected write')}};
+ await ctx.flush();assert.equal(ctx.conflict,true);assert.ok(ctx.pending);
+});
