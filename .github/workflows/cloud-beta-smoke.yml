@@ -22,4 +22,4 @@ jobs:
         with:
           node-version: 22
       - name: Run Cloud PWA smoke tests
-        run: node --test cloud-beta/tests/pwa-smoke.test.mjs
+        run: node --test cloud-beta/tests/*.test.mjs
