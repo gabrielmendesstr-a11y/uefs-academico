@@ -1,1 +1,36 @@
-import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.49.4';const client=createClient('https://woefvzdkgyqjjnedrwbk.supabase.co',"sb_publishable_GSqWVgFBQEkVNwllPdp4Uw_ZZKjvdJu");const $=id=>document.getElementById(id);let mode='login';let recovery= new URLSearchParams(location.hash.slice(1)).get('type')==='recovery';function setMode(m){if(recovery&&m!=='reset')return;mode=m;$('email').parentElement.hidden=m==='reset';$('email').required=m!=='reset';$('login').disabled=m==='reset';$('register').disabled=m==='reset';$('forgot').hidden=m==='reset';$('password').autocomplete=m==='reset'||m==='register'?'new-password':'current-password';$('nameLabel').hidden=m!=='register';$('confirmLabel').hidden=m!=='register'&&m!=='reset';$('confirm').required=m==='register'||m==='reset';$('passwordLabel').hidden=m==='forgot';$('password').required=m!=='forgot';$('heading').textContent=m==='register'?'Comece sua jornada':m==='forgot'?'Recuperar senha':m==='reset'?'Definir nova senha':'Bem-vindo de volta!';$('submit').textContent=m==='register'?'Solicitar cadastro':m==='forgot'?'Enviar link':m==='reset'?'Salvar senha':'Entrar na plataforma';$('message').textContent=''}$('login').onclick=()=>setMode('login');$('register').onclick=()=>setMode('register');$('forgot').onclick=()=>setMode('forgot');const redirect=location.origin+location.pathname;async function status(){if(recovery||mode==='reset')return;const {data:{user}}=await client.auth.getUser();if(!user)return;const {data,error}=await client.from('profiles').select('status,role').eq('id',user.id).maybeSingle();$('logout').hidden=false;if(data?.status==='approved'&&!error&&!recovery&&mode!=='reset'){location.replace('index.html');return}$('message').textContent=error?'Não foi possível consultar seu cadastro.':!data?'Confirme seu e-mail.':data.status==='approved'?'Conta aprovada. Integração acadêmica em desenvolvimento.':data.status==='pending'?'Aguardando aprovação administrativa.':'Acesso não autorizado.'} $('form').onsubmit=async e=>{e.preventDefault();$('submit').disabled=true;try{const email=$('email').value.trim(),password=$('password').value;let result;if(mode==='register'){if(password!==$('confirm').value)throw Error('As senhas não coincidem.');if(!$('name').value.trim())throw Error('Informe seu nome.');result=await client.auth.signUp({email,password,options:{data:{name:$('name').value.trim()},emailRedirectTo:redirect}})}else if(mode==='forgot'){result=await client.auth.resetPasswordForEmail(email,{redirectTo:redirect})}else if(mode==='reset'){if(!recovery)throw Error('Solicite um novo link de recuperação.');if(password!==$('confirm').value)throw Error('As senhas não coincidem.');result=await client.auth.updateUser({password})}else{result=await client.auth.signInWithPassword({email,password})}if(result.error)throw result.error;$('message').textContent=mode==='register'?'Confira seu e-mail para confirmar o cadastro.':mode==='forgot'?'Se a conta existir, você receberá um link.':mode==='reset'?'Senha atualizada.':'Login realizado.';if(mode==='reset'){const logout=await client.auth.signOut();if(logout.error)throw logout.error;recovery=false;$('password').value='';$('confirm').value='';setMode('login');$('email').required=true;$('message').textContent='Senha atualizada. Entre novamente.'}else if(mode==='login')await status()}catch(e){$('message').textContent=e.message==='Invalid login credentials'?'E-mail ou senha incorretos. Utilize a recuperação de senha se necessário.':e.message}finally{$('submit').disabled=false}};$('logout').onclick=async()=>{await client.auth.signOut();$('logout').hidden=true;setMode('login')};client.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY'){recovery=true;setMode('reset');$('email').required=false}});setMode(recovery?'reset':'login');if(recovery)$('email').required=false;else status();
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.49.4';
+const client=createClient('https://woefvzdkgyqjjnedrwbk.supabase.co','sb_publishable_GSqWVgFBQEkVNwllPdp4Uw_ZZKjvdJu');
+const $=id=>document.getElementById(id);
+const redirect=new URL('login.html',location.href).href;
+let checking=false;
+async function status(){
+  if(checking)return;
+  checking=true;
+  try{
+    const {data:{user},error:authError}=await client.auth.getUser();
+    if(authError)throw authError;
+    $('logout').hidden=!user;
+    if(!user){$('message').textContent='Entre com Google para continuar.';return}
+    const {data,error}=await client.from('profiles').select('status,role').eq('id',user.id).maybeSingle();
+    if(error)throw error;
+    if(data?.status==='approved'){location.replace('index.html');return}
+    $('message').textContent=!data?'Cadastro ainda não encontrado. Aguarde a validação administrativa.':data.status==='pending'?'Cadastro recebido. Aguardando aprovação administrativa.':'Acesso não autorizado. Contate a administração.';
+  }catch(e){$('message').textContent='Não foi possível verificar o acesso. Tente novamente.';console.error('Auth status error',e)}
+  finally{checking=false}
+}
+$('google').onclick=async()=>{
+  $('google').disabled=true;
+  $('message').textContent='Redirecionando para o Google…';
+  try{
+    const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:redirect}});
+    if(error)throw error;
+  }catch(e){$('message').textContent='Falha ao iniciar login Google. Verifique a configuração do provedor.';console.error('OAuth error',e);$('google').disabled=false}
+};
+$('logout').onclick=async()=>{
+  const {error}=await client.auth.signOut();
+  if(error){$('message').textContent='Não foi possível sair. Tente novamente.';return}
+  $('logout').hidden=true;
+  $('message').textContent='Sessão encerrada.';
+};
+client.auth.onAuthStateChange(()=>{setTimeout(status,0)});
+status();
