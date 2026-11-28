@@ -32,7 +32,7 @@ begin
       and tablename = 'academic_data'
       and policyname = 'academic_own'
       and cmd = 'ALL'
-      and roles @> array['authenticated']
+      and 'authenticated' = any(roles::text[])
       and qual like '%user_id =%'
       and qual like '%auth.uid%'
       and qual like '%status = ''approved''%'
